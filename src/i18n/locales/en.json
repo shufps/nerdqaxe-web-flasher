@@ -81,7 +81,11 @@
       "label": "Firmware",
       "stable": "stable",
       "experimental": "experimental",
-      "whyRust": "Why Rust?"
+      "whyRust": "Why Rust?",
+      "subtitle": {
+        "cpp": "original",
+        "rust": "new"
+      }
     },
     "rustInfo": {
       "new": "NEW",
@@ -106,7 +110,7 @@
           "description": "Changed your mind? Flash the C/C++ version again right here."
         }
       },
-      "experimentalNote": "The Rust version is still experimental. Some parts have not been tested on every board yet. If something doesn't work, please let us know:",
+      "feedbackNote": "Since v2.0.0 the Rust firmware is a stable release. If something doesn't work as expected, please let us know:",
       "reportIssues": "report an issue",
       "tryRust": "Try Rust",
       "close": "Maybe later",

@@ -21,7 +21,7 @@ export default function LandingHero() {
   const { t } = useTranslation();
   const [selectedDevice, setSelectedDevice] = useState<string>('')
   const [selectedFirmware, setSelectedFirmware] = useState('')
-  const [firmwareOptions, setFirmwareOptions] = useState<any[]>([]);
+  const [releases, setReleases] = useState<any[]>([]);
   const [status, setStatus] = useState('')
   const [isConnecting, setIsConnecting] = useState(false)
   const [isConnected, setIsConnected] = useState(false)
@@ -38,6 +38,8 @@ export default function LandingHero() {
   const logsRef = useRef<string>('')
   const [keepConfig, setKeepConfig] = useState(true);
   const [showPreReleases, setShowPreReleases] = useState(false);
+  // true while "Show Pre-Releases" was turned on by us, not by the user
+  const preReleasesAutoEnabledRef = useRef(false);
   const [selectedVariant, setSelectedVariant] = useState('cpp');
   const [isRustInfoOpen, setIsRustInfoOpen] = useState(false);
   const [isLoadingReleases, setIsLoadingReleases] = useState(false);
@@ -101,21 +103,18 @@ export default function LandingHero() {
       .join('');
   };
 
-  // Fetch filtered releases from GitHub.
-  // If showPreReleases is true, we only filter out drafts.
+  // Fetch all releases (without drafts) that have a factory file for the device.
+  // The pre-release filter is applied afterwards, so toggling it needs no new request.
   const fetchReleases = async (repositoryUrl: string, selectedDevice: string) => {
     try {
       const { owner, repo } = parseGitHubRepo(repositoryUrl);
       const apiUrl = `https://api.github.com/repos/${owner}/${repo}/releases`;
       const releases = await fetchGitHubAPI(apiUrl);
 
-      const filteredReleases = showPreReleases
-        ? releases.filter((release: any) => !release.draft)
-        : releases.filter((release: any) => !release.prerelease && !release.draft);
-
-      return filteredReleases.map((release: any) => ({
+      return releases.filter((release: any) => !release.draft).map((release: any) => ({
         version: release.tag_name,
         name: release.name,
+        prerelease: release.prerelease,
         assets: release.assets.filter((asset: any) =>
           asset.name.toLowerCase().startsWith(
             `esp-miner-factory-${selectedDevice.toLowerCase()}-${release.tag_name}`.toLowerCase()
@@ -128,13 +127,15 @@ export default function LandingHero() {
     }
   };
 
-  // Update firmware options whenever the selected device, variant or showPreReleases changes.
+  const firmwareOptions = showPreReleases ? releases : releases.filter((r) => !r.prerelease);
+
+  // Load the releases whenever the selected device or variant changes.
   // The selected version is reset, so a version of one variant is never flashed
   // from the other variant's release list.
   useEffect(() => {
     let cancelled = false;
     setSelectedFirmware('');
-    setFirmwareOptions([]);
+    setReleases([]);
 
     const updateFirmwareOptions = async () => {
       if (!device || !variant) {
@@ -145,8 +146,21 @@ export default function LandingHero() {
       setIsLoadingReleases(true);
       const firmwareData = await fetchReleases(variant.repository, device.file);
       if (!cancelled) {
-        setFirmwareOptions(firmwareData);
+        setReleases(firmwareData);
         setIsLoadingReleases(false);
+
+        // Without a stable release (e.g. Rust), show the pre-releases right away.
+        // Turn the filter off again when it was only turned on for that reason.
+        const hasStable = firmwareData.some((r: any) => !r.prerelease);
+        if (!hasStable && firmwareData.length > 0) {
+          setShowPreReleases((shown) => {
+            if (!shown) preReleasesAutoEnabledRef.current = true;
+            return true;
+          });
+        } else if (hasStable && preReleasesAutoEnabledRef.current) {
+          preReleasesAutoEnabledRef.current = false;
+          setShowPreReleases(false);
+        }
       }
     };
 
@@ -154,7 +168,12 @@ export default function LandingHero() {
     return () => {
       cancelled = true;
     };
-  }, [selectedDevice, variant?.id, showPreReleases]);
+  }, [selectedDevice, variant?.id]);
+
+  // The version list changes with the pre-release filter, so reset the selection
+  useEffect(() => {
+    setSelectedFirmware('');
+  }, [showPreReleases]);
 
   const handleVariantChange = (variantId: string) => {
     setSelectedVariant(variantId);
@@ -219,6 +238,7 @@ export default function LandingHero() {
 
   // New handler for toggling "Show Pre-Releases"
   const handleShowPreReleasesToggle = (event: React.ChangeEvent<HTMLInputElement>) => {
+    preReleasesAutoEnabledRef.current = false;
     setShowPreReleases(event.target.checked);
   };
 
