@@ -60,8 +60,8 @@ export default function RustInfoDialog({ isOpen, onClose, onTryRust, repository,
             </li>
           ))}
         </ul>
-        <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-          {t('rustInfo.experimentalNote')}{' '}
+        <div className="mb-4 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-300">
+          {t('rustInfo.feedbackNote')}{' '}
           <a
             href={`${repository}/issues`}
             target="_blank"

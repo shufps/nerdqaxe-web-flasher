@@ -47,7 +47,7 @@ export default function FirmwareVariantToggle({ variants, value, onValueChange, 
               className={cn(
                 'flex flex-col items-center rounded px-2 py-1.5 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
                 selected
-                  ? variant.experimental
+                  ? variant.id === 'rust'
                     ? 'bg-orange-100 text-orange-900 ring-1 ring-orange-500 dark:bg-orange-950 dark:text-orange-100'
                     : 'bg-primary text-primary-foreground'
                   : 'hover:bg-accent hover:text-accent-foreground'
@@ -55,7 +55,7 @@ export default function FirmwareVariantToggle({ variants, value, onValueChange, 
             >
               <span>{variant.id === 'rust' ? `🦀 ${variant.label}` : variant.label}</span>
               <span className={cn('text-xs font-normal', selected ? 'opacity-90' : 'text-gray-500 dark:text-gray-400')}>
-                {variant.experimental ? t('variant.experimental') : t('variant.stable')}
+                {variant.experimental ? t('variant.experimental') : t(`variant.subtitle.${variant.id}`, t('variant.stable'))}
               </span>
             </button>
           );
